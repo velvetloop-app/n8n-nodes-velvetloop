@@ -1,0 +1,106 @@
+{
+  "name": "VelvetLoop - Fanvue DM Custom Fulfillment (Auto-Refund Safe)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fanvue-dm-custom",
+        "options": {}
+      },
+      "name": "Fanvue DM Custom Request (Webhook / Official Node)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "operation": "createGeneration",
+        "modelId": "minimax-h3",
+        "characterId": "={{ $json.body.characterId }}",
+        "prompt": "={{ $json.body.prompt }}",
+        "resolution": "720p",
+        "durationSeconds": 5,
+        "idempotencyKey": "={{ 'dm-' + ($json.body.messageId || $execution.id) }}"
+      },
+      "name": "VelvetLoop Generate Clip",
+      "type": "@velvetloop/n8n-nodes-velvetloop.velvetLoop",
+      "typeVersion": 1,
+      "position": [420, 300],
+      "credentials": {
+        "velvetLoopApi": { "id": "YOUR_CREDENTIAL_ID", "name": "VelvetLoop API" }
+      }
+    },
+    {
+      "parameters": { "amount": 15, "unit": "seconds" },
+      "name": "Wait 15s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "operation": "getGeneration",
+        "generationId": "={{ $('VelvetLoop Generate Clip').item.json.generation.id }}"
+      },
+      "name": "Poll Generation Status",
+      "type": "@velvetloop/n8n-nodes-velvetloop.velvetLoop",
+      "typeVersion": 1,
+      "position": [860, 300],
+      "credentials": {
+        "velvetLoopApi": { "id": "YOUR_CREDENTIAL_ID", "name": "VelvetLoop API" }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.generation.status }}",
+              "operation": "equals",
+              "value2": "completed"
+            }
+          ]
+        }
+      },
+      "name": "Completed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1080, 300]
+    },
+    {
+      "parameters": {
+        "operation": "syncToFanvueVault",
+        "generationId": "={{ $json.generation.id }}",
+        "folderName": "DM Customs",
+        "outputIndex": 0
+      },
+      "name": "Sync to Fanvue Vault",
+      "type": "@velvetloop/n8n-nodes-velvetloop.velvetLoop",
+      "typeVersion": 1,
+      "position": [1320, 220],
+      "credentials": {
+        "velvetLoopApi": { "id": "YOUR_CREDENTIAL_ID", "name": "VelvetLoop API" }
+      }
+    }
+  ],
+  "connections": {
+    "Fanvue DM Custom Request (Webhook / Official Node)": {
+      "main": [[{ "node": "VelvetLoop Generate Clip", "type": "main", "index": 0 }]]
+    },
+    "VelvetLoop Generate Clip": {
+      "main": [[{ "node": "Wait 15s", "type": "main", "index": 0 }]]
+    },
+    "Wait 15s": {
+      "main": [[{ "node": "Poll Generation Status", "type": "main", "index": 0 }]]
+    },
+    "Poll Generation Status": {
+      "main": [[{ "node": "Completed?", "type": "main", "index": 0 }]]
+    },
+    "Completed?": {
+      "main": [
+        [{ "node": "Sync to Fanvue Vault", "type": "main", "index": 0 }],
+        [{ "node": "Wait 15s", "type": "main", "index": 0 }]
+      ]
+    }
+  }
+}

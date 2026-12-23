@@ -1,0 +1,50 @@
+{
+  "name": "@velvetloop/n8n-nodes-velvetloop",
+  "version": "1.0.0",
+  "description": "n8n community node for VelvetLoop: Character Lock, multi-model image/video generation with 100% auto-refunds, Auto-Edited 9:16 Reels, and Fanvue Vault/DM sync.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "velvetloop",
+    "fanvue",
+    "ai-creator",
+    "video-generation"
+  ],
+  "license": "MIT",
+  "homepage": "https://velvetloop.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/velvetloop-app/n8n-nodes-velvetloop.git"
+  },
+  "bugs": {
+    "url": "https://github.com/velvetloop-app/n8n-nodes-velvetloop/issues"
+  },
+  "author": {
+    "name": "VelvetLoop",
+    "email": "support@velvetloop.app"
+  },
+  "main": "dist/nodes/VelvetLoop/VelvetLoop.node.js",
+  "files": [
+    "dist",
+    "blueprints",
+    "SKILL.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/VelvetLoopApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/VelvetLoop/VelvetLoop.node.js"
+    ]
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

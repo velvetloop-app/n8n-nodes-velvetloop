@@ -1,0 +1,80 @@
+{
+  "name": "VelvetLoop - Daily 3x Auto-Edited 9:16 Reels to Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": { "interval": [{ "field": "days", "triggerAtHour": 9 }] }
+      },
+      "name": "Daily 9 AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "operation": "createGeneration",
+        "modelId": "minimax-h3",
+        "characterId": "YOUR_CHARACTER_ID",
+        "prompt": "Natural morning daylight coffee shop moment, handheld smartphone candid movement, authentic skin texture",
+        "resolution": "720p",
+        "durationSeconds": 5,
+        "idempotencyKey": "={{ 'daily-reel-' + $now.toISODate() }}"
+      },
+      "name": "Generate Base 9:16 Clip",
+      "type": "@velvetloop/n8n-nodes-velvetloop.velvetLoop",
+      "typeVersion": 1,
+      "position": [420, 300],
+      "credentials": {
+        "velvetLoopApi": { "id": "YOUR_CREDENTIAL_ID", "name": "VelvetLoop API" }
+      }
+    },
+    {
+      "parameters": { "amount": 25, "unit": "seconds" },
+      "name": "Wait for Render",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [640, 300]
+    },
+    {
+      "parameters": {
+        "operation": "renderReel",
+        "sourceGenerationIds": "={{ [ $('Generate Base 9:16 Clip').item.json.generation.id ] }}",
+        "templateId": "nightlife-flash",
+        "audioMode": "trending_mute",
+        "hookVariations": "[{\"line1\":\"Morning espresso before studio\"},{\"line1\":\"POV: slow Tuesday in Milan\"},{\"line1\":\"Which angle fits better?\"}]",
+        "idempotencyKey": "={{ 'reel-vars-' + $now.toISODate() }}"
+      },
+      "name": "Auto-Edit 3x Trial Reel Hooks (0 extra credits)",
+      "type": "@velvetloop/n8n-nodes-velvetloop.velvetLoop",
+      "typeVersion": 1,
+      "position": [880, 300],
+      "credentials": {
+        "velvetLoopApi": { "id": "YOUR_CREDENTIAL_ID", "name": "VelvetLoop API" }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ 'Daily 3x Trial Reel variations queued: ' + $json.renders.length + ' cuts (0 extra edit credits). Open VelvetLoop Studio to send HD files to iPhone Camera Roll.' }}"
+      },
+      "name": "Notify Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [1140, 300]
+    }
+  ],
+  "connections": {
+    "Daily 9 AM Trigger": {
+      "main": [[{ "node": "Generate Base 9:16 Clip", "type": "main", "index": 0 }]]
+    },
+    "Generate Base 9:16 Clip": {
+      "main": [[{ "node": "Wait for Render", "type": "main", "index": 0 }]]
+    },
+    "Wait for Render": {
+      "main": [[{ "node": "Auto-Edit 3x Trial Reel Hooks (0 extra credits)", "type": "main", "index": 0 }]]
+    },
+    "Auto-Edit 3x Trial Reel Hooks (0 extra credits)": {
+      "main": [[{ "node": "Notify Telegram", "type": "main", "index": 0 }]]
+    }
+  }
+}
